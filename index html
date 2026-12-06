@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tutor de Habla y Conocimiento (Libre v2.0)</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --primary: #38bdf8;
+      --record: #ef4444; --success: #22c55e; --warn: #f59e0b;
+      --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; min-height: 100vh; gap: 14px;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); padding: 12px 16px; border-radius: 12px; gap: 10px;
+    }
+    .titulo-area { display: flex; flex-direction: column; }
+    h1 { font-size: 1.15rem; margin: 0; color: var(--primary); }
+    .badge-nivel { font-size: 0.85rem; color: #7dd3fc; font-weight: bold; margin-top: 2px; }
+    .btn-config {
+      background: #334155; color: var(--text); border: none;
+      padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; cursor: pointer;
+    }
+    .panel {
+      background: var(--card); padding: 20px; border-radius: 16px;
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .respuesta-ia {
+      font-size: 1.35rem; line-height: 1.5; background: #0f172a;
+      padding: 18px; border-radius: 12px; border-left: 5px solid var(--primary);
+      min-height: 130px;
+    }
+    .silabas-box {
+      background: #172554; border: 2px solid var(--primary); border-radius: 12px;
+      padding: 16px; text-align: center; display: none;
+    }
+    .silabas-texto {
+      font-size: 2.3rem; font-weight: 800; letter-spacing: 3px; color: #7dd3fc; margin: 6px 0;
+    }
+    .intento-tag { font-size: 0.85rem; color: #fde047; font-weight: bold; }
+    .validacion-row { display: none; gap: 12px; justify-content: center; }
+    .btn-val {
+      flex: 1; padding: 18px; font-size: 1.15rem; font-weight: bold;
+      border: none; border-radius: 12px; cursor: pointer; color: #fff;
+    }
+    .btn-si { background: var(--success); }
+    .btn-no { background: var(--warn); color: #0f172a; }
+    .btn-hablar {
+      width: 100%; padding: 28px; font-size: 1.6rem; font-weight: 800;
+      border: none; border-radius: 20px; background: var(--primary); color: #0f172a;
+      cursor: pointer; transition: transform 0.1s, background 0.2s;
+    }
+    .btn-hablar.grabando { background: var(--record); color: #fff; }
+    .estado { text-align: center; color: var(--muted); font-size: 1rem; margin-bottom: 8px; min-height: 1.2em; }
+    #modalConfig {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+      padding: 16px; overflow-y: auto; z-index: 50;
+    }
+    .modal-contenido {
+      background: var(--card); max-width: 680px; margin: 0 auto; padding: 20px;
+      border-radius: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    label { font-weight: bold; font-size: 0.95rem; color: var(--primary); }
+    input, textarea, select {
+      width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: var(--text); font-size: 1rem;
+    }
+    .stats { background: #0f172a; padding: 14px; border-radius: 8px; font-size: 0.92rem; line-height: 1.4; }
+    .btn-sec {
+      background: #475569; color: #fff; border: none; padding: 10px;
+      border-radius: 8px; cursor: pointer; font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="titulo-area">
+      <h1>Tutor de Habla y Saber</h1>
+      <span id="badgeNivel" class="badge-nivel">Nivel 1: Palabras Base</span>
+    </div>
+    <button class="btn-config" type="button" onclick="abrirConfig()">⚙️ Ajustes y Progreso</button>
+  </header>
+
+  <main class="panel">
+    <div id="respuestaIA" class="respuesta-ia">
+      Toca el botón azul para hablar. Puedes preguntarme sobre cualquier tema o practicar palabras.
+    </div>
+
+    <div id="cajaSilabas" class="silabas-box">
+      <div style="font-size: 0.95rem; color: #93c5fd;">Palabra objetivo (máximo 2 intentos):</div>
+      <div id="textoSilabas" class="silabas-texto">MA-PA</div>
+      <div id="tagIntento" class="intento-tag">Intento 1 de 2</div>
+    </div>
+
+    <div id="filaValidacion" class="validacion-row">
+      <button class="btn-val btn-si" type="button" onclick="registrarValidacion(true)">✅ Sí, eso quise decir</button>
+      <button class="btn-val btn-no" type="button" onclick="registrarValidacion(false)">🔄 No, intentar de nuevo</button>
+    </div>
+
+    <div>
+      <div id="estado" class="estado">Listo para escuchar</div>
+      <button id="btnHablar" class="btn-hablar" type="button" onclick="alternarGrabacion()">🎙️ TOCAR PARA HABLAR</button>
+    </div>
+  </main>
+
+  <div id="modalConfig">
+    <div class="modal-contenido">
+      <h2 style="margin:0;">Configuración Pedagógica y Progreso</h2>
+
+      <label>Clave API de Gemini (Google AI Studio):</label>
+      <input type="password" id="apiKey" placeholder="Pega aquí tu clave AIza...">
+
+      <label>Nivel Pedagógico Actual (escala automáticamente o ajústalo manual):</label>
+      <select id="nivelActual">
+        <option value="1">Nivel 1: Palabras Base (Bisílabas y vocales claras)</option>
+        <option value="2">Nivel 2: Palabras Largas (3-4 sílabas y L, N, S, R suave)</option>
+        <option value="3">Nivel 3: Sílabas Trabadas (PR, BR, TR, CL, GL y R fuerte)</option>
+        <option value="4">Nivel 4: Fluidez en Oraciones Completas</option>
+      </select>
+
+      <label>Foco terapéutico actual (indicaciones de fonoaudiología):</label>
+      <textarea id="objetivosHabla" rows="2">Habla pausada, marcando vocales. No infantilizar respuestas.</textarea>
+
+      <label>Glosario Acústico Aprendido (se actualiza solo o puedes editarlo):</label>
+      <textarea id="glosarioPersonal" rows="4" placeholder="Aquí se guardarán automáticamente las palabras que la IA aprenda de su forma de hablar..."></textarea>
+
+      <div class="stats" id="panelEstadisticas">Sin datos registrados aún.</div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-val btn-si" style="padding:12px;" type="button" onclick="guardarConfig()">Guardar Cambios</button>
+        <button class="btn-sec" type="button" onclick="exportarProgreso()">📥 Exportar Progreso (JSON)</button>
+        <button class="btn-config" style="flex:1;" type="button" onclick="cerrarConfig()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagnóstico temprano de errores -->
+  <script>
+    window.addEventListener('error', function (e) {
+      var s = document.getElementById('estado');
+      if (s) s.textContent = '⚠️ Error: ' + (e.message || 'desconocido') + ' (abre F12 para más detalle)';
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var s = document.getElementById('estado');
+      var msg = (e.reason && e.reason.message) || e.reason || 'promesa rechazada';
+      if (s) s.textContent = '⚠️ Error: ' + msg;
+    });
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (typeof window.alternarGrabacion !== 'function') {
+          var s = document.getElementById('estado');
+          if (s) s.textContent = '⚠️ app.js no se ejecutó. Revisa la consola (F12).';
+        }
+      }, 300);
+    });
+  </script>
+
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
